@@ -203,9 +203,12 @@ const findAnswer = (() => {
       || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
   };
 
+  const known = new Set(Object.values(ANSWERS).flatMap(({ keys }) => keys));
+
   return (question) => {
     const text = clean(question);
     const words = text.trim().split(' ');
+    const typos = words.filter((word) => word.length > 4 && !known.has(word));
     let best = null;
     let top = 0;
     for (const [id, { keys, ask, weight = 1 }] of Object.entries(ANSWERS)) {
@@ -213,7 +216,7 @@ const findAnswer = (() => {
       let score = 0;
       for (const key of keys) {
         if (text.includes(` ${key} `)) score += key.length + 2;
-        else if (key.length > 5 && words.some((word) => word.length > 4 && near(word, key))) score += key.length;
+        else if (key.length > 5 && typos.some((word) => near(word, key))) score += key.length;
       }
       if (score * weight > top) { top = score * weight; best = id; }
     }
